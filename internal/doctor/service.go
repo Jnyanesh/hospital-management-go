@@ -2,10 +2,10 @@ package doctor
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 	"unicode/utf8"
-	"errors"
 	"github.com/HemanthGowda/hospital-management-go/internal/domain"
 )
 
@@ -191,7 +191,7 @@ func (s *Service) DeleteDoctor(ctx context.Context, id string) (DeletedResponse,
 		return DeletedResponse{}, err
 	}
 	if exists {
-		return DeletedResponse{}, domain.Forbidden()
+		return DeletedResponse{}, domain.Conflict("Doctor is assigned to a patient")
 	}
 
 	err1 := s.repository.DeleteDoctor(ctx, existing.Id)

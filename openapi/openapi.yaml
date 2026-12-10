@@ -14,7 +14,7 @@ info:
     Fresh implementation
     - POST /api/v1/doctors - register doctor
     - GET /api/v1/doctors/{id} - get doctor
-    - GET /api/v1/doctors?name={name}&page={page}&limit={limit}
+    - GET /api/v1/doctors/search?name={name}&page={page}&limit={limit}
     - PUT /api/v1/doctors/{id} - update doctor
 
   contact:
@@ -403,58 +403,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
-    get:
-      tags: [Doctors]
-      summary: Search doctor details by name
-      description : End Point that fetches doctors by name
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: name
-          in: query
-          required: true
-          description: Name of the doctor to search for
-          schema:
-            type: string
-        - name: page
-          in: query
-          required: true
-          description: Page number for pagination
-          schema:
-            type: integer
-            default: 1
-        - name: limit
-          in: query
-          required: true
-          description: Number of records per page
-          schema:
-            type: integer
-            default: 10
-      responses:
-        "200":
-          description: Doctors fetched successfully
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/DoctorResponse"
-        "400":
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-        "401":
-          description: Missing or invalid token
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-        "403":
-          description: Forbidden access
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
   /api/v1/doctors/{id}:
     get:
       tags: [Doctors]
@@ -593,6 +541,59 @@ paths:
                 $ref: "#/components/schemas/ApiError"
         "404":
           description: Doctor Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/v1/doctors/search: 
+    get:
+      tags: [Doctors]
+      summary: Search doctor details by name
+      description : End Point that fetches doctors by name
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: name
+          in: query
+          required: true
+          description: Name of the doctor to search for
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: true
+          description: Page number for pagination
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          required: true
+          description: Number of records per page
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Doctors fetched successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoctorResponse"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Forbidden access
           content:
             application/json:
               schema:

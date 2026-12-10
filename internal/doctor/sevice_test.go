@@ -691,7 +691,7 @@ func TestDeleteDoctorFailsIfExistsAsPrimaryDoctor(t *testing.T) {
 
 	var domainErr *domain.Error
 	require.ErrorAs(t, err, &domainErr)
-	require.Equal(t, domainErr.Kind, domain.KindForbidden)
+	require.Equal(t, domainErr.Kind, domain.KindConflict)
 	require.Equal(t, response.Deleted, false)
 }
 

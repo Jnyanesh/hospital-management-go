@@ -212,7 +212,7 @@ func TestGetDoctorwithEmptyIdFails(t *testing.T) {
 	insertUser(t, "admin@hospital.local", "ChangeMe123!", "Hospital Admin", "ADMIN")
 	token := login(t, "admin@hospital.local", "ChangeMe123!")
 	insertDoctor(t, "Dr. Kamath", "Dental specialist", "Mysore", "KMC123", "Dental")
-	status, _ := request(t, http.MethodGet, "/api/v1/doctors/"+"", token, nil)
+	status, _ := request(t, http.MethodGet, "/api/v1/doctors/"+" ", token, nil)
 
 	require.Equal(t, http.StatusBadRequest, status)
 }
@@ -227,8 +227,8 @@ func TestSearchDoctorWithNameReturnsEmptyIfNotFound(t *testing.T) {
 	insertDoctor(t, "Dr. Kaantha", "Skin Specialist", "Banglore", "KMC567", "Dermatology")
 	insertDoctor(t, "Dr. Karan", "Thyrocare Specialist", "Manglore", "KMC889", "Gynaecology")
 
-	status1, response1 := request(t, http.MethodGet, "/api/v1/doctors?name=za&page=1&limit=2", token, nil)
-	status2, response2 := request(t, http.MethodGet, "/api/v1/doctors?name=va&page=2&limit=2", token, nil)
+	status1, response1 := request(t, http.MethodGet, "/api/v1/doctors/search?name=za&page=1&limit=2", token, nil)
+	status2, response2 := request(t, http.MethodGet, "/api/v1/doctors/search?name=va&page=2&limit=2", token, nil)
 
 	require.Equal(t, http.StatusOK, status1)
 	require.Equal(t, http.StatusOK, status2)
@@ -247,8 +247,8 @@ func TestSearchDoctorWithoutLoginFails(t *testing.T) {
 	insertDoctor(t, "Dr. Kaantha", "Skin Specialist", "Banglore", "KMC567", "Dermatology")
 	insertDoctor(t, "Dr. Karan", "Thyrocare Specialist", "Manglore", "KMC889", "Gynaecology")
 
-	status1, _ := request(t, http.MethodGet, "/api/v1/doctors?name=Ka&page=1&limit=2", "", nil)
-	status2, _ := request(t, http.MethodGet, "/api/v1/doctors?name=Ka&page=2&limit=2", "", nil)
+	status1, _ := request(t, http.MethodGet, "/api/v1/doctors/search?name=Ka&page=1&limit=2", "", nil)
+	status2, _ := request(t, http.MethodGet, "/api/v1/doctors/search?name=Ka&page=2&limit=2", "", nil)
 
 	require.Equal(t, http.StatusUnauthorized, status1)
 	require.Equal(t, http.StatusUnauthorized, status2)
@@ -264,8 +264,8 @@ func TestSearchDoctorWithNameSucceds(t *testing.T) {
 	id3 := insertDoctor(t, "Dr. Kaantha", "Skin Specialist", "Banglore", "KMC567", "Dermatology")
 	id4 := insertDoctor(t, "Dr. Karan", "Thyrocare Specialist", "Manglore", "KMC889", "Gynaecology")
 
-	status1, response1 := request(t, http.MethodGet, "/api/v1/doctors?name=Ka&page=1&limit=2", token, nil)
-	status2, response2 := request(t, http.MethodGet, "/api/v1/doctors?name=Ka&page=2&limit=2", token, nil)
+	status1, response1 := request(t, http.MethodGet, "/api/v1/doctors/search?name=Ka&page=1&limit=2", token, nil)
+	status2, response2 := request(t, http.MethodGet, "/api/v1/doctors/search?name=Ka&page=2&limit=2", token, nil)
 
 	require.Equal(t, http.StatusOK, status1)
 	require.Equal(t, http.StatusOK, status2)
@@ -299,8 +299,8 @@ func TestSearchDoctorWithNameWithoutNameFails(t *testing.T) {
 	insertDoctor(t, "Dr. Kaantha", "Skin Specialist", "Banglore", "KMC567", "Dermatology")
 	insertDoctor(t, "Dr. Karan", "Thyrocare Specialist", "Manglore", "KMC889", "Gynaecology")
 
-	status1, _ := request(t, http.MethodGet, "/api/v1/doctors?name=&page=1&limit=3", token, nil)
-	status2, _ := request(t, http.MethodGet, "/api/v1/doctors?name=&page=&limit=3", token, nil)
+	status1, _ := request(t, http.MethodGet, "/api/v1/doctors/search?name=&page=1&limit=3", token, nil)
+	status2, _ := request(t, http.MethodGet, "/api/v1/doctors/search?name=&page=&limit=3", token, nil)
 
 	require.Equal(t, http.StatusBadRequest, status1)
 	require.Equal(t, http.StatusBadRequest, status2)
@@ -452,7 +452,7 @@ func TestDeleteDoctorPresentAsPrimaryDoctorNameForAPatientFails(t *testing.T) {
 
 	status, _ := request(t, http.MethodDelete, "/api/v1/doctors/"+id, token, nil)
 
-	require.Equal(t, http.StatusForbidden, status)
+	require.Equal(t, http.StatusConflict, status)
 }
 
 func TestDeleteDoctorWithoutValidIdFails(t *testing.T) {
@@ -491,7 +491,6 @@ func TestDeleteDoctorWithDoctorLoginFails(t *testing.T) {
 
 	require.Equal(t, http.StatusOK, status)
 }
-
 
 func TestDeleteDoctorWithoutIdFails(t *testing.T) {
 	reset(t)

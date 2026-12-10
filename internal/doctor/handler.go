@@ -1,6 +1,7 @@
 package doctor
 
 import (
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -54,7 +55,14 @@ func (h *Handler) Get(c fiber.Ctx) error {
 		return domain.Forbidden()
 	}
 
-	id := strings.TrimSpace(c.Params("id"))
+	rawId := c.Params("id")
+
+	decodedId, err := url.PathUnescape(rawId)
+	if err != nil {
+		return domain.BadRequest("Invalid Doctor Id")
+	}
+
+	id := strings.TrimSpace(decodedId)
 	if id == "" {
 		return domain.BadRequest("Doctor ID is required")
 	}
@@ -121,7 +129,14 @@ func (h *Handler) Update(c fiber.Ctx) error {
 		return domain.Forbidden()
 	}
 
-	id := strings.TrimSpace(c.Params("id"))
+	rawId := c.Params("id")
+
+	decodedId, err := url.PathUnescape(rawId)
+	if err != nil {
+		return domain.BadRequest("Invalid Doctor Id")
+	}
+
+	id := strings.TrimSpace(decodedId)
 	if id == "" {
 		return domain.BadRequest("Doctor ID is required")
 	}
@@ -149,17 +164,22 @@ func (h *Handler) Delete(c fiber.Ctx) error {
 	if !principal.HasAny(user.RoleAdmin, user.RoleDoctor) {
 		return domain.Forbidden()
 	}
+	rawId := c.Params("id")
 
-	id := strings.TrimSpace(c.Params("id"))
+	decodedId, err := url.PathUnescape(rawId)
+	if err != nil {
+		return domain.BadRequest("Invalid Doctor Id")
+	}
+
+	id := strings.TrimSpace(decodedId)
 	if id == "" {
 		return domain.BadRequest("Doctor ID is required")
 	}
 
-	response, err := h.service.DeleteDoctor(c.Context(), id )
+	response, err := h.service.DeleteDoctor(c.Context(), id)
 	if err != nil {
 		return err
 	}
 
 	return httpx.WriteJSON(c, fiber.StatusOK, response)
 }
-
