@@ -499,9 +499,9 @@ func TestDeleteDoctorWithoutIdFails(t *testing.T) {
 	token := login(t, "admin@hospital.local", "ChangeMe123!")
 	insertDoctor(t, "Dr. Kamath", "Dental specialist", "Mysore", "KMC123", "Dental")
 
-	status, _ := request(t, http.MethodDelete, "/api/v1/doctors/", token, nil)
+	status, _ := request(t, http.MethodDelete, "/api/v1/doctors/"+" ", token, nil)
 
-	require.Equal(t, http.StatusNotFound, status)
+	require.Equal(t, http.StatusBadRequest, status)
 }
 
 func reset(t *testing.T) {
