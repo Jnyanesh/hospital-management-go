@@ -1,1 +1,1 @@
-ALTER TABLE patients DROP COLUMN primary_doctor_id;
+ALTER TABLE patients DROP COLUMN  IF EXISTS primary_doctor_id;
