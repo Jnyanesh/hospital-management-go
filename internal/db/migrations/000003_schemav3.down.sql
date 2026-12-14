@@ -1,0 +1,1 @@
+ALTER TABLE patients DROP COLUMN primary_doctor_id;
