@@ -19,10 +19,12 @@ func TestUpdateReplacesMutableFields(t *testing.T) {
 		Gender:              "FEMALE",
 	}
 	service := NewService(repository)
+	repository.primaryDoctorExists = true
 
 	response, err := service.Update(context.Background(), "patient-1", UpdatePatientRequest{
 		FullName:            str("Ada Lovelace"),
 		PrimaryDoctorName:   str("Dr. Grace Hopper"),
+		PrimaryDoctorId:     str("doctor-1"),
 		MedicalRecordNumber: str("mrn-100002"),
 		DateOfBirth:         str("1815-12-10"),
 		Gender:              str("female"),
@@ -34,6 +36,7 @@ func TestUpdateReplacesMutableFields(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "Ada Lovelace", response.FullName)
 	require.Equal(t, "Dr. Grace Hopper", response.PrimaryDoctorName)
+	require.Equal(t, "doctor-1", response.PrimaryDoctorId)
 	require.Equal(t, "MRN-100002", response.MedicalRecordNumber)
 	require.Equal(t, "1815-12-10", response.DateOfBirth)
 	require.Equal(t, "FEMALE", response.Gender)
@@ -56,6 +59,8 @@ func TestUpdateFailsWhenMedicalRecordNumberConflicts(t *testing.T) {
 	repository.patients["patient-2"] = Patient{ID: "patient-2", MedicalRecordNumber: "MRN-100002"}
 	service := NewService(repository)
 
+	repository.primaryDoctorExists = true
+
 	_, err := service.Update(context.Background(), "patient-1", sampleRequest())
 	var domainErr *domain.Error
 	require.ErrorAs(t, err, &domainErr)
@@ -67,6 +72,7 @@ func TestUpdateFailsWhenDateOfBirthIsInTheFuture(t *testing.T) {
 	repository := newFakePatientRepo()
 	repository.patients["patient-1"] = Patient{ID: "patient-1", MedicalRecordNumber: "MRN-100001"}
 	service := NewService(repository)
+	repository.primaryDoctorExists = true
 
 	request := sampleRequest()
 	future := time.Now().UTC().AddDate(1, 0, 0).Format("2006-01-02")
@@ -79,10 +85,26 @@ func TestUpdateFailsWhenDateOfBirthIsInTheFuture(t *testing.T) {
 	require.Contains(t, domainErr.Message, "future")
 }
 
+func TestUpdateFailsForPrimaryDoctorWhoisNotPresentInDoctorTable(t *testing.T) {
+	repository := newFakePatientRepo()
+	repository.patients["patient-1"] = Patient{ID: "patient-1", MedicalRecordNumber: "MRN-100001"}
+	service := NewService(repository)
+
+	repository.primaryDoctorExists = false
+	request := sampleRequest()
+
+	_, err := service.Update(context.Background(), "patient-1", request)
+
+	var domainErr *domain.Error
+	require.ErrorAs(t, err, &domainErr)
+	require.Equal(t, domain.KindNotFound, domainErr.Kind)
+}
+
 func sampleRequest() UpdatePatientRequest {
 	return UpdatePatientRequest{
 		FullName:            str("Ada Lovelace"),
 		PrimaryDoctorName:   str("Dr. Grace Hopper"),
+		PrimaryDoctorId:     str("doctor-1"),
 		MedicalRecordNumber: str("MRN-100002"),
 		DateOfBirth:         str("1815-12-10"),
 		Gender:              str("FEMALE"),
@@ -95,7 +117,9 @@ func sampleRequest() UpdatePatientRequest {
 func str(value string) *string { return &value }
 
 type fakePatientRepo struct {
-	patients map[string]Patient
+	patients            map[string]Patient
+	primaryDoctorExists bool
+	checkError          error
 }
 
 func newFakePatientRepo() *fakePatientRepo {
@@ -143,4 +167,8 @@ func (f *fakePatientRepo) ExistsByMedicalRecordNumber(_ context.Context, medical
 func (f *fakePatientRepo) Insert(_ context.Context, patient Patient) (Patient, error) {
 	f.patients[patient.ID] = patient
 	return patient, nil
+}
+
+func (f *fakePatientRepo) PrimaryDoctorPresentInDoctors(_ context.Context, id string) (bool, error) {
+	return f.primaryDoctorExists, f.checkError
 }

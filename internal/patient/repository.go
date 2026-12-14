@@ -16,4 +16,5 @@ type Repository interface {
 	Update(ctx context.Context, patient Patient) (Patient, error)
 	ExistsByMedicalRecordNumber(ctx context.Context, medicalRecordNumber string) (bool, error)
 	Insert(ctx context.Context, patient Patient) (Patient, error)
+	PrimaryDoctorPresentInDoctors(ctx context.Context, id string) (bool, error)
 }

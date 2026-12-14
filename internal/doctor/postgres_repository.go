@@ -139,6 +139,11 @@ func (r *PostgresRepository) UpdateDoctor(ctx context.Context, doctor Doctor) (D
 		Returning `+doctorColumns+`
 		`, doctor.Id, doctor.Name, doctor.Speciality, doctor.Address, doctor.LicenseNumber, doctor.Department, doctor.UpdatedAt)
 
+	r.pool.QueryRow(ctx,
+		`Update patients 
+		Set primary_doctor_name = $1
+		WHERE primary_doctor_id = $2`, doctor.Name, doctor.Id)
+
 	updated, err := toDoctorResponse(row)
 	if errors.Is(err, ErrNotFound) {
 		return Doctor{}, ErrNotFound

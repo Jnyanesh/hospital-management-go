@@ -6,6 +6,7 @@ type Patient struct {
 	ID                  string
 	FullName            string
 	PrimaryDoctorName   string
+	PrimaryDoctorId     string
 	MedicalRecordNumber string
 	DateOfBirth         time.Time
 	Gender              string
@@ -19,6 +20,7 @@ type Patient struct {
 type UpdatePatientRequest struct {
 	FullName            *string `json:"fullName"`
 	PrimaryDoctorName   *string `json:"primaryDoctorName"`
+	PrimaryDoctorId     *string `json:"primaryDoctorId"`
 	MedicalRecordNumber *string `json:"medicalRecordNumber"`
 	DateOfBirth         *string `json:"dateOfBirth"`
 	Gender              *string `json:"gender"`
@@ -31,6 +33,7 @@ type PatientResponse struct {
 	ID                  string    `json:"id"`
 	FullName            string    `json:"fullName"`
 	PrimaryDoctorName   string    `json:"primaryDoctorName"`
+	PrimaryDoctorId     string    `json:"primaryDoctorId"`
 	MedicalRecordNumber string    `json:"medicalRecordNumber"`
 	DateOfBirth         string    `json:"dateOfBirth"`
 	Gender              string    `json:"gender"`
