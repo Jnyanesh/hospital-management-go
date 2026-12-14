@@ -126,7 +126,7 @@ components:
     UpdatePatientRequest:
       type: object
       required:
-        [fullName, primaryDoctorName, medicalRecordNumber, dateOfBirth, gender]
+        [fullName, primaryDoctorName, primaryDoctorId ,medicalRecordNumber, dateOfBirth, gender]
       properties:
         fullName:
           type: string
@@ -136,6 +136,9 @@ components:
           type: string
           maxLength: 160
           description: Free-text doctor name. A Doctor resource does not exist yet.
+        primaryDoctorId:
+          type: string
+          format: uuid
         medicalRecordNumber:
           type: string
           description: Form MRN-100001. Stored uppercased.
@@ -163,6 +166,8 @@ components:
         fullName:
           type: string
         primaryDoctorName:
+          type: string
+        primaryDoctorId:
           type: string
         medicalRecordNumber:
           type: string

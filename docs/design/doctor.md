@@ -32,7 +32,7 @@
 - Get doctor by doctor id
 - Search doctor by name
 - Get total count of doctors present by name
-- Update a doctor 
+- Update a doctor (Simultaneously Updates Patient Chart)
 - Check for license number of other doctors other than user before upadate
 - Delete a doctor by Id
 - Check if the doctor is a primary doctor for any patient

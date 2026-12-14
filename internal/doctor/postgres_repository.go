@@ -127,28 +127,58 @@ func (r *PostgresRepository) HasLicenseNumber(ctx context.Context, id string, li
 }
 
 func (r *PostgresRepository) UpdateDoctor(ctx context.Context, doctor Doctor) (Doctor, error) {
-	row := r.pool.QueryRow(ctx, `
-		Update doctors
-		Set fullname = $2,
-		speciality = $3,
-		address = $4,
-		licensenumber = $5, 
-		department = $6,
-		updated_at = $7
-		WHERE id = $1
-		Returning `+doctorColumns+`
-		`, doctor.Id, doctor.Name, doctor.Speciality, doctor.Address, doctor.LicenseNumber, doctor.Department, doctor.UpdatedAt)
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return Doctor{}, err
+	}
+	defer tx.Rollback(ctx)
+
+	row := tx.QueryRow(ctx, `
+        UPDATE doctors
+        SET fullname = $2,
+            speciality = $3,
+            address = $4,
+            licensenumber = $5,
+            department = $6,
+            updated_at = $7
+        WHERE id = $1
+        RETURNING `+doctorColumns,
+		doctor.Id,
+		doctor.Name,
+		doctor.Speciality,
+		doctor.Address,
+		doctor.LicenseNumber,
+		doctor.Department,
+		doctor.UpdatedAt,
+	)
 
 	updated, err := toDoctorResponse(row)
 	if errors.Is(err, ErrNotFound) {
 		return Doctor{}, ErrNotFound
 	}
-
 	if db.IsUniqueViolation(err) {
 		return Doctor{}, ErrDuplicate
 	}
+	if err != nil {
+		return Doctor{}, err
+	}
 
-	return updated, err
+	_, err = tx.Exec(ctx, `
+        UPDATE patients
+        SET primary_doctor_name = $1,
+            updated_at = NOW()
+        WHERE primary_doctor_id = $2
+    `, updated.Name, updated.Id)
+
+	if err != nil {
+		return Doctor{}, err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return Doctor{}, err
+	}
+
+	return updated, nil
 }
 
 func (r *PostgresRepository) DeleteDoctor(ctx context.Context, id string) error {

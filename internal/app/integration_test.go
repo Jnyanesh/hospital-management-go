@@ -65,7 +65,8 @@ func TestMain(m *testing.M) {
 func TestRegisterLoginAndUpdatePatientHappyPath(t *testing.T) {
 	reset(t)
 	insertUser(t, "admin@hospital.local", "ChangeMe123!", "Hospital Admin", "ADMIN")
-	patientID := insertPatient(t)
+	id := insertDoctor(t, "Dr. Seed", "Dental specialist", "Mysore", "KMC123", "Dental")
+	patientID := insertPatient(t, id)
 
 	email := "intern+" + uuid.NewString() + "@hospital.local"
 	status, body := request(t, http.MethodPost, "/api/v1/users", "", map[string]any{
@@ -79,11 +80,12 @@ func TestRegisterLoginAndUpdatePatientHappyPath(t *testing.T) {
 	require.Equal(t, "PATIENT", roles[0])
 
 	token := login(t, "admin@hospital.local", "ChangeMe123!")
-	status, body = request(t, http.MethodPut, "/api/v1/patients/"+patientID, token, validPatient())
+	status, body = request(t, http.MethodPut, "/api/v1/patients/"+patientID, token, validPatient(id))
 	require.Equal(t, http.StatusOK, status)
 	require.Equal(t, "Ada Lovelace", body["fullName"])
 	require.Equal(t, "MRN-100002", body["medicalRecordNumber"])
 	require.Equal(t, "1815-12-10", body["dateOfBirth"])
+	require.Equal(t, "Dr. Grace Hopper", body["primaryDoctorName"])
 }
 
 func TestRegisterRejectsInvalidPayload(t *testing.T) {
@@ -116,9 +118,10 @@ func TestRegisterValidDoctorSucceeds(t *testing.T) {
 
 func TestUpdatePatientRequiresAuthentication(t *testing.T) {
 	reset(t)
+	id := insertDoctor(t, "Dr. Kamath", "Dental specialist", "Mysore", "KMC123", "Dental")
 
-	patientID := insertPatient(t)
-	status, _ := request(t, http.MethodPut, "/api/v1/patients/"+patientID, "", validPatient())
+	patientID := insertPatient(t, id)
+	status, _ := request(t, http.MethodPut, "/api/v1/patients/"+patientID, "", validPatient(id))
 
 	require.Equal(t, http.StatusUnauthorized, status)
 }
@@ -127,10 +130,11 @@ func TestUpdatePatientForbidsPatientRole(t *testing.T) {
 	reset(t)
 
 	insertUser(t, "patient@hospital.local", "PatientPass1", "Hospital Patient", "PATIENT")
-	patientID := insertPatient(t)
+	id := insertDoctor(t, "Dr. Kamath", "Dental specialist", "Mysore", "KMC123", "Dental")
+	patientID := insertPatient(t, id)
 
 	token := login(t, "patient@hospital.local", "PatientPass1")
-	status, body := request(t, http.MethodPut, "/api/v1/patients/"+patientID, token, validPatient())
+	status, body := request(t, http.MethodPut, "/api/v1/patients/"+patientID, token, validPatient(id))
 
 	require.Equal(t, http.StatusForbidden, status)
 	require.Equal(t, "Forbidden", body["error"])
@@ -448,7 +452,7 @@ func TestDeleteDoctorPresentAsPrimaryDoctorNameForAPatientFails(t *testing.T) {
 	insertUser(t, "admin@hospital.local", "ChangeMe123!", "Hospital admin", "ADMIN")
 	token := login(t, "admin@hospital.local", "ChangeMe123!")
 	id := insertDoctor(t, "Dr. Seed", "Dental specialist", "Mysore", "KMC123", "Dental")
-	insertPatient(t)
+	insertPatient(t, id)
 
 	status, _ := request(t, http.MethodDelete, "/api/v1/doctors/"+id, token, nil)
 
@@ -504,6 +508,18 @@ func TestDeleteDoctorWithoutIdFails(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, status)
 }
 
+func TestUpadateFailsForPatientIfPrimaryDoctorIsNotPresentInDoctorChart(t *testing.T) {
+	reset(t)
+	insertUser(t, "admin@hospital.local", "ChangeMe123!", "Hospital Admin", "ADMIN")
+	id := insertDoctor(t, "Dr. Seed", "Dental specialist", "Mysore", "KMC123", "Dental")
+	patientID := insertPatient(t, id)
+
+	token := login(t, "admin@hospital.local", "ChangeMe123!")
+	status, _ := request(t, http.MethodPut, "/api/v1/patients/"+patientID, token, validPatient("123"))
+
+	require.Equal(t, http.StatusNotFound, status)
+}
+
 func reset(t *testing.T) {
 	t.Helper()
 	_, err := application.Pool.Exec(context.Background(), `TRUNCATE TABLE patients, doctors, user_roles, users RESTART IDENTITY CASCADE`)
@@ -543,15 +559,15 @@ func insertDoctor(t *testing.T, name, speciality, address, license_number, depar
 	return id
 }
 
-func insertPatient(t *testing.T) string {
+func insertPatient(t *testing.T, doctorId string) string {
 	t.Helper()
 
 	id := uuid.NewString()
 	_, err := application.Pool.Exec(context.Background(), `
 		INSERT INTO patients (
-			id, full_name, primary_doctor_name, medical_record_number, date_of_birth, gender, notes
-		) VALUES ($1, 'Seed Patient', 'Dr. Seed', 'MRN-100001', '1990-01-01', 'UNKNOWN', 'A seeded patient')
-	`, id)
+			id, full_name, primary_doctor_name, medical_record_number, date_of_birth, gender, notes, primary_doctor_id
+		) VALUES ($1, 'Seed Patient', 'Dr. Seed', 'MRN-100001', '1990-01-01', 'UNKNOWN', 'A seeded patient',$2)
+	`, id, doctorId)
 
 	require.NoError(t, err)
 	return id
@@ -598,10 +614,11 @@ func request(t *testing.T, method, path, token string, payload any) (int, map[st
 	return response.StatusCode, body
 }
 
-func validPatient() map[string]any {
+func validPatient(id string) map[string]any {
 	return map[string]any{
 		"fullName":            "Ada Lovelace",
 		"primaryDoctorName":   "Dr. Grace Hopper",
+		"primaryDoctorId":     id,
 		"medicalRecordNumber": "MRN-100002",
 		"dateOfBirth":         "1815-12-10",
 		"gender":              "FEMALE",

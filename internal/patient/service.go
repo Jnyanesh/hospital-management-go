@@ -44,6 +44,14 @@ func (s *Service) Update(ctx context.Context, patientID string, request UpdatePa
 		return PatientResponse{}, err
 	}
 
+	exists, err := s.repository.PrimaryDoctorPresentInDoctors(ctx, *request.PrimaryDoctorId)
+	if !exists {
+		return PatientResponse{}, domain.NotFound("Primary Doctor not found: " + *request.PrimaryDoctorId)
+	}
+	if err != nil {
+		return PatientResponse{}, err
+	}
+
 	medicalRecordNumber := normalizeMRN(*request.MedicalRecordNumber)
 	taken, err := s.repository.MedicalRecordNumberUsedByOther(ctx, medicalRecordNumber, patientID)
 	if err != nil {
@@ -66,6 +74,7 @@ func (s *Service) Update(ctx context.Context, patientID string, request UpdatePa
 
 	existing.FullName = strings.TrimSpace(*request.FullName)
 	existing.PrimaryDoctorName = strings.TrimSpace(*request.PrimaryDoctorName)
+	existing.PrimaryDoctorId = strings.TrimSpace(*request.PrimaryDoctorId)
 	existing.MedicalRecordNumber = medicalRecordNumber
 	existing.DateOfBirth = dateOfBirth
 	existing.Gender = strings.ToUpper(strings.TrimSpace(*request.Gender))
@@ -167,6 +176,7 @@ func toResponse(patient Patient) PatientResponse {
 		ID:                  patient.ID,
 		FullName:            patient.FullName,
 		PrimaryDoctorName:   patient.PrimaryDoctorName,
+		PrimaryDoctorId:     patient.PrimaryDoctorId,
 		MedicalRecordNumber: patient.MedicalRecordNumber,
 		DateOfBirth:         patient.DateOfBirth.UTC().Format("2006-01-02"),
 		Gender:              patient.Gender,
